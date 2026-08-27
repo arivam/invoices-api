@@ -1,0 +1,231 @@
+openapi: 3.0.3
+info:
+  title: API Gestión de Facturas
+  description: API REST para crear, consultar y gestionar facturas con numeración correlativa
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api
+    description: Servidor de desarrollo
+
+paths:
+  /invoices:
+    post:
+      summary: Crear factura (borrador)
+      description: Crea una nueva factura en estado borrador
+      tags:
+        - Invoices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nit
+                - base
+                - iva
+              properties:
+                nit:
+                  type: string
+                  example: "123456789"
+                  description: NIT del cliente
+                base:
+                  type: number
+                  format: double
+                  example: 1000.00
+                  description: Base imponible
+                iva:
+                  type: number
+                  format: double
+                  example: 210.00
+                  description: IVA (21%)
+      responses:
+        '201':
+          description: Factura creada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '400':
+          description: Campos requeridos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    get:
+      summary: Listar facturas
+      description: Obtiene un listado de todas las facturas
+      tags:
+        - Invoices
+      responses:
+        '200':
+          description: Lista de facturas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  facturas:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+                  total:
+                    type: integer
+                    example: 1
+                    description: Total de facturas encontradas
+
+  /invoices/{id}:
+    get:
+      summary: Obtener factura por ID
+      description: Obtiene los detalles de una factura específica
+      tags:
+        - Invoices
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID único de la factura
+      responses:
+        '200':
+          description: Factura encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          description: Factura no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Eliminar factura (solo borrador)
+      description: Elimina una factura (solo permitido si está en estado borrador)
+      tags:
+        - Invoices
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID único de la factura
+      responses:
+        '200':
+          description: Factura eliminada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          description: No se puede eliminar una factura en estado final
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Factura no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /invoices/{id}/confirm:
+    patch:
+      summary: Confirmar factura (asigna número)
+      description: Cambia el estado de la factura a definitivo y asigna número correlativo
+      tags:
+        - Invoices
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID único de la factura
+      responses:
+        '200':
+          description: Factura confirmada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '400':
+          description: La factura ya está en estado final
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+          description: Identificador único (secuencial)
+        factura:
+          type: string
+          nullable: true
+          example: "BT001"
+          description: Número correlativo con prefijo. Se asigna al pasar a definitivo
+        nit:
+          type: string
+          example: "123456789"
+          description: NIT del cliente
+        base:
+          type: number
+          format: double
+          example: 1000.00
+          description: Base imponible
+        iva:
+          type: number
+          format: double
+          example: 210.00
+          description: IVA (21%)
+        total:
+          type: number
+          format: double
+          example: 1210.00
+          description: Base + IVA (calculado por el sistema)
+        status:
+          type: string
+          enum: [draft, final]
+          example: "draft"
+          description: Estado de la factura
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-08-25T10:30:00Z"
+          description: Fecha de creación
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-08-25T10:30:00Z"
+          description: Última actualización
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Factura no encontrada"
+          description: Mensaje descriptivo del error
+
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "Factura eliminada"
+          description: Mensaje de confirmación
+
+tags:
+  - name: Invoices
+    description: Operaciones relacionadas con la gestión de facturas
